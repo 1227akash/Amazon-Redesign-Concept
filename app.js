@@ -561,6 +561,42 @@ function basket(review) {
 }
 const empty = (t) =>
   `<div class="panel"><h2>${t}</h2><br>${btn("home", "Explore products", "pill")}</div>`;
+const orderStages = [
+  "Order placed",
+  "Shipped",
+  "Out for delivery",
+  "Delivered",
+];
+
+// Keep the same track in the DOM so only this parcel travels to the next stop.
+async function advanceOrder(button, order) {
+  if (
+    !order ||
+    order.stage >= 3 ||
+    button.getAttribute("aria-disabled") === "true"
+  )
+    return;
+  const card = button.closest("section");
+  const steps = card.querySelector(".steps");
+  const next = ++order.stage;
+  button.setAttribute("aria-disabled", "true");
+  steps.dataset.stage = next;
+  const movement = steps
+    .getAnimations({ subtree: true })
+    .find((animation) => animation.transitionProperty === "transform");
+  if (movement) await movement.finished.catch(() => {});
+  if (!card.isConnected) return;
+  steps.children[next - 1].removeAttribute("aria-current");
+  const marker = steps.children[next];
+  marker.classList.add("done");
+  marker.setAttribute("aria-current", "step");
+  card.querySelector("h2").textContent = orderStages[next];
+  button.removeAttribute("aria-disabled");
+  if (next === 3) {
+    button.dataset.act = "home";
+    button.textContent = "Continue shopping";
+  }
+}
 function tracking() {
   if (!orders.length) return empty("No demo orders yet");
   return (
@@ -568,7 +604,7 @@ function tracking() {
     join(
       orders.map(
         ({ items, stage, fee }, i) =>
-          `<section class="panel section"><h2>${["Order placed", "Shipped", "Out for delivery", "Delivered"][stage]}</h2><p>Demo order #${orders.length - i} · ${fee ? "Express" : "Standard"} · ${money(total(items) + fee)}</p><ol class="steps">${join(["Placed", "Shipped", "On the way", "Delivered"].map((label, i) => `<li class="${i <= stage ? "done" : ""}">${label}</li>`))}</ol>${lines(items)}${stage < 3 ? btn("advance:" + i, "Simulate next update", "pill dark") : btn("home", "Continue shopping", "pill")}</section>`,
+          `<section class="panel section"><h2 aria-live="polite">${orderStages[stage]}</h2><p>Demo order #${orders.length - i} · ${fee ? "Express" : "Standard"} · ${money(total(items) + fee)}</p><ol class="steps" data-stage="${stage}" aria-label="Delivery progress">${join(["Placed", "Shipped", "On the way", "Delivered"].map((label, i) => `<li ${i === stage ? 'aria-current="step"' : ""} class="${i <= stage ? "done" : ""}">${label}</li>`))}</ol>${lines(items)}${stage < 3 ? btn("advance:" + i, "Simulate next update", "pill dark") : btn("home", "Continue shopping", "pill")}</section>`,
       ),
     )
   );
@@ -716,8 +752,7 @@ document.addEventListener("click", (e) => {
       if (fromCart) cart = {};
       return go("orders");
     case "advance":
-      orders[id].stage++;
-      break;
+      return advanceOrder(b, orders[id]);
     default:
       return go(a);
   }
