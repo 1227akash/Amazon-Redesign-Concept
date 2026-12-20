@@ -19,3 +19,9 @@ The site runs without a build step. Edit the catalogue and session logic in app.
 Selections live in memory. Reloading resets the session. No accounts, real orders, payments, personal addresses, analytics or external APIs are used. The search field only filters local records. The main page uses a restrictive content security policy and a no-referrer policy. GitHub Pages serves static files from main at the repository root.
 
 Chromium checks covered 320, 390, 768, 1024 and 1440 CSS pixels. These checks cover shopping interactions and horizontal overflow. They do not establish production security, accessibility compliance or capacity. Before commercial deployment, validate against real devices, review assets and branding, configure host-level response headers and traffic protection, and run authorized capacity tests against a staging environment.
+
+## Version 2
+
+The Winter Edit uses generated campaign art. Try “scarves under ₹1,000” for the local budget filter. Select two or three items with Compare, then open the comparison tray. The lowest price refers to the selected products only. Price history uses simulated points. Focus view isolates the selected item. The three viewer colours are illustrative finishes only. Shopping and theme state reset on reload.
+
+[Original version](https://github.com/1227akash/Amazon-Redesign-Concept/tree/archive/v1-3bb4275)

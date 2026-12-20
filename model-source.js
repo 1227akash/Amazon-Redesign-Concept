@@ -63,8 +63,59 @@ window.showModel = function (canvas) {
   const draw = () => renderer.render(scene, camera);
   cup.rotation.y = -0.36;
   draw();
+
+  let speed = 0,
+    raf = 0,
+    zoomed = false;
+  const loop = () => {
+    cup.rotation.y += 0.012;
+    draw();
+    raf = requestAnimationFrame(loop);
+  };
+  const stop = () => {
+    cancelAnimationFrame(raf);
+    speed = 0;
+    document.querySelector('[data-act="rotate"]').textContent = "Rotate";
+  };
+  window.studioControl = (action, i, button) => {
+    if (action === "color") {
+      const colors = [
+        [0xf4bfc1, 0xffdad3],
+        [0x88ab98, 0xb2ceb8],
+        [0x435368, 0x67798f],
+      ][i];
+      [0, 4].forEach((n) => cup.children[n].material.color.setHex(colors[0]));
+      cup.children[2].material.color.setHex(colors[1]);
+      canvas.parentElement.className = "stage " + ["blush", "sage", "slate"][i];
+      document
+        .querySelectorAll(".finishes button")
+        .forEach((el) => el.classList.toggle("active", el === button));
+    }
+    if (action === "rotate") {
+      if (speed) stop();
+      else {
+        speed = 1;
+        button.textContent = "Pause";
+        loop();
+      }
+    }
+    if (action === "closer" || action === "reset") {
+      if (action === "reset") {
+        stop();
+        cup.rotation.y = -0.36;
+        zoomed = false;
+      } else zoomed = !zoomed;
+      camera.zoom = zoomed ? 1.45 : 1;
+      camera.updateProjectionMatrix();
+      document.querySelector('[data-act="closer"]').textContent = zoomed
+        ? "Zoom −"
+        : "Zoom +";
+    }
+    draw();
+  };
   let last;
   canvas.onpointerdown = (e) => {
+    stop();
     canvas.setPointerCapture(e.pointerId);
     last = e.clientX;
   };
@@ -84,6 +135,8 @@ window.showModel = function (canvas) {
   document.querySelector("dialog").addEventListener(
     "close",
     () => {
+      cancelAnimationFrame(raf);
+      window.studioControl = null;
       cup.children.forEach((o) => {
         o.geometry.dispose();
         o.material.dispose();

@@ -199,9 +199,9 @@ const categories = [
 const slides = [
   [
     "hero",
-    "amazon fashion",
-    "Premium Winter Collection",
-    "Cozy styles for the season",
+    "amazon fashion   /   collection 01",
+    "The Winter Edit",
+    "Soft knits and scarves in rich winter colours.",
     "shop:Fashion",
   ],
   [
@@ -235,15 +235,187 @@ let route = "home",
 const count = (b) => Object.values(b).reduce((a, b) => a + b, 0);
 const total = (b) =>
   Object.keys(b).reduce((a, id) => a + b[id] * find(id).price, 0);
+const selected = new Set();
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const catalogPrice = (p) => Math.ceil(p.price * 1.25);
+function compareButton(p) {
+  const active = selected.has(p.id);
+  return btn(
+    "pick:" + p.id,
+    active ? "✓ Selected" : "+ Compare",
+    "pick" + (active ? " active" : ""),
+    (active ? "Remove from comparison " : "Compare ") + p.name,
+  );
+}
+function updateTray() {
+  const active =
+    selected.size && !["cart", "review", "profile", "orders"].includes(route);
+  document.body.classList.toggle("comparing", !!active);
+  $("#tray").hidden = !active;
+  $("#tray").innerHTML = active
+    ? `<div>${join([...selected].map((id) => btn("pick:" + id, img(find(id)) + "×", "mini", "Remove " + find(id).name)))}</div>${btn("compare", "Compare (" + selected.size + ")", "pill dark")}${btn("clear", "×", "dismiss", "Clear comparison")}`
+    : "";
+}
+function comparison() {
+  if (selected.size < 2) return toast("Select one more product");
+  const list = [...selected].map(find);
+  const low = Math.min(...list.map((p) => p.price));
+  modal(
+    "Compare products",
+    `<div class="compare c${list.length}">${join(list.map((p) => `<div>${btn("item:" + p.id, img(p), "", "Open " + p.name)}<b>${p.brand} ${p.name}</b><strong>${money(p.price)}</strong><small>${p.price === low ? "Lowest price" : money(p.price - low) + " more"}</small><span>${stars(p)}</span><span>${p.color}</span>${btn("item:" + p.id, "View", "pill dark")}${btn("pick:" + p.id, "Remove", "link")}</div>`))}</div><p>All prices include tax. Standard delivery is free for these sample items.</p>`,
+  );
+}
+function enterStudio() {
+  modal(
+    "Traveler Studio",
+    `<div class="stage blush"><canvas tabindex="0" aria-label="Drag or use arrow keys to rotate the tumbler"></canvas></div>
+ <div class="between controls">${btn("rotate", "Rotate", "soft")}${btn("closer", "Zoom +", "soft")}${btn("reset", "Reset", "soft")}</div>
+ <div class="row finishes">${["Blush", "Sage", "Slate"].map((label, i) => btn("color:" + i, label, "soft" + (i === 0 ? " active" : ""))).join("")}</div>
+ <p><small>Drag to rotate. Colours are previews. The demo cart uses blush pink.</small></p>${btn("add:mug", icon("cart") + " Add to Cart · " + money(qty * find("mug").price), "pill wide")}`,
+  );
+  try {
+    window.showModel($("canvas"));
+  } catch {
+    $(".stage").innerHTML = img(find("mug"));
+    $(".controls").remove();
+    $(".finishes").remove();
+    $("dialog p").textContent = "3D needs WebGL. Here is the product photo.";
+  }
+}
+function budgetSearch(input) {
+  let q = input
+    .toLowerCase()
+    .replace(/,/g, "")
+    .replace(/scarves/g, "scarf")
+    .replace(/women[’']?s?/g, "");
+  const m = q.match(
+    /\b(under|below|up to|upto|max)\s*(?:rs\.?|₹|inr)?\s*(\d+)/,
+  );
+  const max = m
+    ? Number(m[2]) - Number(["under", "below"].includes(m[1]))
+    : Infinity;
+  if (m) q = q.replace(m[0], "");
+  return {
+    max,
+    words: q
+      .replace(/\b(show|find|me|a|some|for|please)\b/g, " ")
+      .trim()
+      .split(/\s+/),
+  };
+}
+function priceTrend(p) {
+  const values = [
+    catalogPrice(p),
+    Math.round(p.price * 1.1),
+    Math.round(p.price * 1.15),
+    p.price,
+  ];
+  const pts = values.map((n, i) => [
+    10 + 90 * i,
+    75 - (60 * (n - p.price)) / (values[0] - p.price),
+  ]);
+  modal(
+    "Price history",
+    `<p>${p.brand} ${p.name}</p><svg class="trend" viewBox="0 0 290 90" aria-hidden="true"><polyline points="${pts.join(" ")}" fill="none" stroke="currentColor" stroke-width="3"/>${join(pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="currentColor"/>`))}</svg><div class="between">${join(values.map((n, i) => `<div><small>${["Week 1", "Week 2", "Week 3", "Today"][i]}</small><br><b>${money(n)}</b></div>`))}</div><p>Illustrative prices for this prototype. No live price data.</p>`,
+  );
+}
+function handleExtras(op, id, b) {
+  if (op === "theme") {
+    const night = document.body.classList.toggle("night");
+    b.textContent = night ? "☀" : "☾";
+    b.setAttribute("aria-label", night ? "Light mode" : "Dark mode");
+    return true;
+  }
+  if (op === "pick" || op === "clear") {
+    const inCompare = !!$("dialog[open] .compare");
+    if (op === "clear") selected.clear();
+    else if (selected.has(id)) selected.delete(id);
+    else if (selected.size < 3) selected.add(id);
+    else {
+      toast("Compare up to 3 products");
+      return true;
+    }
+    document.querySelectorAll("main .pick").forEach((el) => {
+      el.outerHTML = compareButton(find(el.dataset.act.split(":")[1]));
+    });
+    updateTray();
+    if (inCompare) {
+      $("dialog").close();
+      if (selected.size >= 2) comparison();
+    } else
+      document
+        .querySelector('main [data-act="' + b.dataset.act + '"]')
+        ?.focus({ preventScroll: true });
+    return true;
+  }
+  if (op === "compare") {
+    comparison();
+    return true;
+  }
+  if (op === "trend") {
+    priceTrend(find(id));
+    return true;
+  }
+  if (op === "focus") {
+    modal(
+      find(id).brand,
+      `<div class="focusView">${img(find(id))}<h2>${find(id).name}</h2><p>${find(id).description}</p>${btn("add:" + id, "Add to Cart · " + money(qty * find(id).price), "pill wide")}</div>`,
+    );
+    return true;
+  }
+  if (["color", "rotate", "closer", "reset"].includes(op)) {
+    window.studioControl?.(op, Number(id), b);
+    return true;
+  }
+  if (op === "sample") {
+    query = "scarves under ₹1000";
+    go("search");
+    return true;
+  }
+  if (op === "goto") {
+    slide = Number(id);
+    $(".hero").innerHTML = hero();
+    return true;
+  }
+  if (op === "standard") {
+    speed = 0;
+    render(false);
+    return true;
+  }
+  return false;
+}
+let heroMotion;
+document.addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse" || reduced.matches) return;
+  const hero = event.target.closest(".hero");
+  if (!hero) return;
+  const box = hero.getBoundingClientRect();
+  const x = (event.clientX - box.left) / box.width - 0.5,
+    y = (event.clientY - box.top) / box.height - 0.5;
+  const art = hero.querySelector("img");
+  const start = getComputedStyle(art).transform;
+  heroMotion?.cancel();
+  heroMotion = art.animate(
+    [
+      { transform: start },
+      {
+        transform: "scale(1.045) translate(" + x * 12 + "px," + y * 10 + "px)",
+      },
+    ],
+    { duration: 320, fill: "forwards", easing: "ease-out" },
+  );
+});
+
 function header() {
   $("header").innerHTML = `<div class="top">
  ${btn("home", "amazon<small>.in</small>", "logo", "Amazon concept home")}<span class="demo">Concept</span>
  ${btn("location", icon("pin") + " " + (area || "Select delivery location"), "location")}
- <form><input type="search" aria-label="Search products" maxlength="64" placeholder="Search Amazon.in" autocomplete="off"><button aria-label="Search">${icon("search")}</button></form>
+ <form><input type="search" aria-label="Search products" maxlength="64" placeholder="Search products or try scarves under ₹1000" autocomplete="off"><button aria-label="Search">${icon("search")}</button></form>
  ${btn("profile", "Hello, Guest<br><b>Account & Lists</b>", "desk")}
  ${btn("orders", "Returns<br><b>& Orders</b>", "desk")}
- ${btn("cart", icon("cart") + " <b>" + count(cart) + "</b>", "", "Cart, " + count(cart) + " items")}</div>
+ ${btn("theme", document.body.classList.contains("night") ? "☀" : "☾", "theme", document.body.classList.contains("night") ? "Light mode" : "Dark mode")}${btn("cart", icon("cart") + " <b>" + count(cart) + "</b>", "", "Cart, " + count(cart) + " items")}</div>
  <div class="sub">${btn("menu", icon("menu") + " All")}${btn("shop:Deals", "Today’s Deals")}${join(categories.map((c) => btn("shop:" + c, c === "Home" ? "Home & Kitchen" : c)))}${btn("saved", "Wishlist")}</div>`;
+  updateTray();
   $("nav").innerHTML = join(
     [
       ["home", "home", "Home"],
@@ -257,8 +429,8 @@ function header() {
 }
 function hero() {
   const [art, label, title, desc, target] = slides[slide];
-  return `<img src="assets/${art}.webp" alt=""><b>${label}</b><h1>${title}</h1><p>${desc}</p>${btn(target, "Shop Now　›", "pill rust")}
- <div class="row"><span>${icon("truck")} Free delivery</span><span>${icon("shield")} Easy returns</span></div>
+  return `<img src="assets/${art}.webp" alt=""><b>${label}</b><h1>${title}</h1><p>${desc}</p>${btn(target, "Shop now　→", "pill rust")}
+ <div class="dots">${join(slides.map((v, i) => btn("goto:" + i, "", slide === i ? "current" : "", "Show " + v[2])))}</div>
  ${btn("prev", "‹", "arrow", "Previous collection")}${btn("next", "›", "arrow next", "Next collection")}`;
 }
 const heart = (p) =>
@@ -281,7 +453,7 @@ function cards(list) {
         (
           p,
         ) => `<article class="panel card">${heart(p)}${btn("item:" + p.id, img(p) + "<b>" + p.brand + " " + p.name + "</b>", "open")}
- ${stars(p)}<div class="price">${money(p.price)}</div>${add(p)}</article>`,
+ ${stars(p)}<div class="price">${money(p.price)}</div>${add(p)}${compareButton(p)}</article>`,
       ),
     ) +
     "</div>"
@@ -290,7 +462,7 @@ function cards(list) {
 const heading = (name, a) =>
   `<div class="between section"><h2>${name}</h2>${btn(a, "Shop all　›", "link")}</div>`;
 function home() {
-  return `<section class="hero">${hero()}</section>${heading("Premium Brands Shop", "shop:All")}
+  return `<section class="hero">${hero()}</section>${heading("Shop by category", "shop:All")}
  <div class="strip">${join(["scarf", "bag", "pot", "scent", "audio", "blender", "gym", "books"].map((id, i) => btn("shop:" + ["Scarves", "Fashion", "Home", "Beauty", "Electronics", "Appliances", "Sports", "Books"][i], img(find(id)) + ["Scarves", "Fashion", "Home", "Beauty", "Electronics", "Appliances", "Sports", "Books"][i], "tile")))}</div>
  <div class="promos">${join(
    [
@@ -305,33 +477,29 @@ function home() {
      ),
    ),
  )}</div>
+ <div class="guide between"><div><b>Shopping on a budget?</b><br><small>Search by product and price in one step.</small></div>${btn("sample", icon("search") + " Scarves under ₹1,000", "soft")}</div>
  ${heading("Discover this season", "shop:All")}${cards(["winter", "scarf", "mug", "audio", "dress"].map(find))}
  ${heading("Scarves & Wraps", "shop:Scarves")}${cards(catalog.slice(0, 5))}`;
 }
 function listing(c) {
-  const q = query
-    .toLowerCase()
-    .replace(/scarves/g, "scarf")
-    .replace(/women[’']?s?/g, "")
-    .trim();
+  const { words, max } = budgetSearch(query);
   let list = catalog.filter((p) =>
     route === "search"
-      ? q
-          .split(/\s+/)
-          .every((w) =>
-            [
-              p.name,
-              p.brand,
-              p.cat,
-              p.color,
-              p.id,
-              p.description,
-              p.wrap ? "scarf wraps" : "",
-            ]
-              .join(" ")
-              .toLowerCase()
-              .includes(w),
-          )
+      ? p.price <= max &&
+        words.every((w) =>
+          [
+            p.name,
+            p.brand,
+            p.cat,
+            p.color,
+            p.id,
+            p.description,
+            p.wrap ? "scarf wraps" : "",
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(w),
+        )
       : c === "All" ||
         p.cat === c ||
         (c === "Scarves" && p.wrap) ||
@@ -361,11 +529,11 @@ function product(p) {
   return `<div class="crumb">${btn("home", "Home")}　›　${btn("shop:" + group, group === "Home" ? "Home & Kitchen" : group)}　›　${p.brand}</div>
  <div class="product"><section class="media">${img(p)}${heart(p)}${btn("zoom:" + p.id, icon("search") + " Zoom", "pill")}${p.id === "mug" ? btn("model", "View in 3D", "pill model") : ""}</section>
  <div class="info"><div class="between"><span class="brand">${p.brand}</span>${stars(p)}</div>
- <h1>${p.brand} ${p.name}</h1><p>${p.description}</p><hr>
+ <h1>${p.brand} ${p.name}</h1><b class="mobilePrice">${money(p.price)} <small> · Free delivery</small></b><p>${p.description}</p><div class="row tools">${compareButton(p)}${btn("focus:" + p.id, "Focus view", "soft")}</div><hr>
  <b>Colour</b>　${p.color}
  ${p.wrap ? '<p>Explore other scarves</p><div class="swatches">' + join(catalog.slice(0, 5).map((t) => btn("item:" + t.id, img(t), t === p ? "active" : ""))) + "</div>" : ""}
  </div>
- <aside class="panel buy"><strong>${money(p.price)}</strong>　<del>${money(Math.ceil(p.price * 1.25))}</del><p class="green"><b>In stock</b> · Includes taxes</p>
+ <aside class="panel buy"><strong>${money(p.price)}</strong>　<del>${money(catalogPrice(p))}</del><br>${btn("trend:" + p.id, "Sample price history　↗", "link history")}<p class="green"><b>In stock</b> · Includes taxes</p>
  <p>FREE delivery <b>in 3 days</b><br>Express delivery tomorrow for ₹99</p>
  ${btn("location", icon("pin") + " " + (area || "Select delivery location"), "link")}<hr>
  <div class="between">Quantity ${counter(qty)}</div>
@@ -387,8 +555,8 @@ function basket(review) {
   if (review && fromCart) checkout = { ...cart };
   const b = review ? checkout : cart;
   if (!count(b)) return empty("Your cart is empty");
-  return `<div class="columns"><div class="panel"><h1>${review ? "Review demo order" : "Shopping Cart"}</h1>${lines(b, !review)}
- ${review ? `<hr><h3>Delivery</h3><p>${btn("location", area || "Demo location · Change", "link")}</p><select id="Delivery" aria-label="Delivery"><option>Standard · 3 days · Free</option><option ${speed ? "selected" : ""}>Express · Tomorrow · ₹99</option></select><p>Payment simulation only. No money will be charged.</p>` : btn("shop:All", "Continue shopping", "link")}</div>
+  return `<div class="columns"><div class="panel"><h1>${review ? "Review demo order" : "Shopping Cart"}</h1>${lines(b, !review)}<p class="green">${money(Object.keys(b).reduce((sum, k) => sum + (catalogPrice(find(k)) - find(k).price) * b[k], 0))} below the sample list price</p>
+ ${review ? `<hr><h3>Delivery</h3><p>${btn("location", area || "Demo location · Change", "link")}</p><select id="Delivery" aria-label="Delivery"><option>Standard · 3 days · Free</option><option ${speed ? "selected" : ""}>Express · Tomorrow · ₹99</option></select>${speed ? btn("standard", "Save ₹99 with standard delivery", "link shipping") : ""}<p>Payment simulation only. No money will be charged.</p>` : btn("shop:All", "Continue shopping", "link")}</div>
  <aside class="panel"><h2>Order summary</h2><p>${count(b)} item(s)　${money(total(b))}</p><p>Delivery　${review && speed ? "₹99" : "Free"}</p><hr><h2>Total　${money(total(b) + (review && speed ? 99 : 0))}</h2><br>${btn(review ? "confirm" : "review", review ? "Place demo order" : "Proceed to checkout", "pill wide")}</aside></div>`;
 }
 const empty = (t) =>
@@ -400,7 +568,7 @@ function tracking() {
     join(
       orders.map(
         ({ items, stage, fee }, i) =>
-          `<section class="panel section"><h2>${["Order placed", "Shipped", "Out for delivery", "Delivered"][stage]}</h2><p>Demo order #${orders.length - i} · ${fee ? "Express" : "Standard"} · ${money(total(items) + fee)}</p><progress max="4" value="${stage + 1}"></progress>${lines(items)}${stage < 3 ? btn("advance:" + i, "Simulate next update", "pill dark") : btn("home", "Continue shopping", "pill")}</section>`,
+          `<section class="panel section"><h2>${["Order placed", "Shipped", "Out for delivery", "Delivered"][stage]}</h2><p>Demo order #${orders.length - i} · ${fee ? "Express" : "Standard"} · ${money(total(items) + fee)}</p><ol class="steps">${join(["Placed", "Shipped", "On the way", "Delivered"].map((label, i) => `<li class="${i <= stage ? "done" : ""}">${label}</li>`))}</ol>${lines(items)}${stage < 3 ? btn("advance:" + i, "Simulate next update", "pill dark") : btn("home", "Continue shopping", "pill")}</section>`,
       ),
     )
   );
@@ -423,6 +591,7 @@ function render(reset = true) {
     profile: () =>
       `<div class="panel"><h1>Hello, Guest</h1><p>Demo session · Your selections clear on reload.</p>${btn("orders", "Your Orders", "pill")}<br>${btn("saved", "Wishlist", "pill dark")}</div>`,
   };
+  document.body.dataset.product = view === "item" ? id : "";
   $("main").innerHTML = screens[view]();
   if (reset) {
     scrollTo(0, 0);
@@ -459,6 +628,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const a = b.dataset.act,
     [op, id] = a.split(":");
+  if (handleExtras(op, id, b)) return;
   $("dialog").close();
   $("output").textContent = "";
   switch (op) {
@@ -492,18 +662,7 @@ document.addEventListener("click", (e) => {
       area = id + " · Demo";
       break;
     case "model":
-      modal(
-        "Traveler in 3D",
-        '<canvas tabindex="0" aria-label="Rotate tumbler with arrow keys"></canvas><p>Drag or use the arrow keys to rotate this illustrative model.</p>',
-      );
-      try {
-        showModel($("canvas"));
-      } catch {
-        $("dialog p").textContent =
-          "3D needs WebGL. Here is the product photo.";
-        $("canvas").outerHTML = img(find("mug"));
-      }
-      return;
+      return enterStudio();
     case "zoom":
       return modal(find(id).name, img(find(id)));
     case "save":
@@ -528,6 +687,15 @@ document.addEventListener("click", (e) => {
       if ((cart[id] || 0) + n > 9) return toast("Maximum 9 per product");
       cart[id] = (cart[id] || 0) + n;
       header();
+      if (!reduced.matches)
+        $('header [data-act="cart"]').animate(
+          [
+            { transform: "scale(1)" },
+            { transform: "scale(1.32)", color: "#ffd327" },
+            { transform: "scale(1)" },
+          ],
+          { duration: 430 },
+        );
       return modal(
         "Added to Cart",
         lines({ [id]: n }) +

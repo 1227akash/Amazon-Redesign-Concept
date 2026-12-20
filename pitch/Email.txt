@@ -4,7 +4,7 @@ Hello Amazon India Shopping Experience team,
 
 I designed an independent prototype around a common shopping question. Can I check what I’m buying, when it will arrive and what I’ll pay without losing my place on the page?
 
-The one-minute demo follows a shopper buying two scarves and checking the cost of express delivery. It also shows how a mobile shopper can rotate a travel mug while keeping the purchase controls within reach on the product page.
+The 70-second demo follows a shopper comparing three scarves, adding two silk squares to the cart and checking the cost of express delivery. It also shows how a mobile shopper can rotate a travel mug while keeping the purchase controls within reach on the product page.
 
 Prototype
 https://1227akash.github.io/Amazon-Redesign-Concept/
