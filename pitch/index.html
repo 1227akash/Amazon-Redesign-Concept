@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Shopping on Amazon India | Concept by Akash</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font: clamp(17px, 1.6vw, 25px)/1.45 Arial;
+      background: #111b2b;
+      color: #fff6ed;
+    }
+    section {
+      min-height: 100svh;
+      display: grid;
+      align-items: center;
+      grid-template-columns: 38% 57%;
+      gap: 5%;
+      padding: 5vw;
+      scroll-snap-align: start;
+    }
+    html {
+      scroll-snap-type: y proximity;
+    }
+    section:nth-child(even) {
+      background: #fff4eb;
+      color: #111b2b;
+    }
+    h1,
+    h2 {
+      font-size: clamp(36px, 4vw, 72px);
+      line-height: 1.05;
+      letter-spacing: -0.05em;
+    }
+    img,
+    video {
+      width: 100%;
+      border-radius: 12px;
+    }
+    figure {
+      margin: 0;
+      text-align: center;
+      font-size: 0.75em;
+    }
+    figure img {
+      height: 68vh;
+      object-fit: contain;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3%;
+    }
+    a {
+      color: inherit;
+    }
+    small {
+      color: #ffc298;
+    }
+    @media (max-width: 750px) {
+      section {
+        display: block;
+        padding: 10vw 5vw;
+        min-height: 0;
+      }
+      figure img {
+        height: auto;
+      }
+      video {
+        margin-top: 24px;
+      }
+    }
+    @media print {
+      @page {
+        size: landscape;
+        margin: 0;
+      }
+      section {
+        height: 100vh;
+        break-after: page;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+  <section>
+    <div>
+      <small>Independent concept by Akash</small>
+      <h1>Shopping on Amazon India</h1>
+      <p>
+        Can shoppers find the total cost of two scarves with express delivery
+        before committing to a purchase?
+      </p>
+      <a href="../index.html">Try the prototype</a>
+    </div>
+    <img src="home1440.webp" alt="Seasonal storefront" />
+  </section>
+  <section>
+    <div>
+      <h2>The first screen</h2>
+      <p>
+        The supplied screenshot shows the scarf and its description. The price
+        and purchase controls fall below the visible area.
+      </p>
+      <p>
+        In the proposed layout, a compact photo leaves room for the product
+        name. The purchase buttons remain visible while shoppers scroll.
+      </p>
+    </div>
+    <div class="pair">
+      <figure>
+        <img src="../assets/before.webp" alt="Original product area" />Original,
+        cropped for privacy
+      </figure>
+      <figure>
+        <img src="product390.webp" alt="Scarf on mobile" />Mobile prototype
+      </figure>
+    </div>
+  </section>
+  <section>
+    <div>
+      <h2>Choosing a scarf</h2>
+      <p>
+        The desktop page keeps the print, price and quantity in view together.
+        Other scarves have their own listings, so shoppers can tell when the
+        product changes.
+      </p>
+    </div>
+    <img src="product1440.webp" alt="Scarf page and purchase controls" />
+  </section>
+  <section>
+    <div>
+      <h2>Checking delivery costs</h2>
+      <p>
+        Two scarves cost ₹15,198 in the sample catalogue. Selecting express
+        delivery adds ₹99. The summary updates to ₹15,297 before confirmation.
+      </p>
+    </div>
+    <img src="review1440.webp" alt="Express delivery total" />
+  </section>
+  <section>
+    <div>
+      <h2>Inspecting a product</h2>
+      <p>
+        On mobile, shoppers can turn the sample 3D mug to examine its handle.
+        Closing the viewer returns them to the product page.
+      </p>
+    </div>
+    <div class="pair">
+      <figure><img src="mug390.webp" alt="Pink tumbler" />Product page</figure>
+      <figure><img src="model.webp" alt="3D model" />Interactive model</figure>
+    </div>
+  </section>
+  <section>
+    <div>
+      <h2>A proposed pilot</h2>
+      <p>
+        Give shoppers identical products, prices and delivery options in both
+        layouts. Alternate the order of the layouts. Measure time to add the
+        right item and how often shoppers state the correct total.
+      </p>
+      <p>
+        Review errors, accidental taps and screen reader feedback before
+        discussing rollout. No user study has run yet.
+      </p>
+      <a href="../index.html">Open demo</a>
+    </div>
+    <video
+      controls
+      playsinline
+      muted
+      preload="none"
+      poster="home1440.webp"
+      src="Amazon-Demo.mp4"
+    ></video>
+  </section>
+</html>

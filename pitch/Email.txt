@@ -1,0 +1,20 @@
+Subject: A mobile and desktop product page concept for Amazon India
+
+Hello Amazon India Shopping Experience team,
+
+I designed an independent prototype around a common shopping question. Can I check what I’m buying, when it will arrive and what I’ll pay without losing my place on the page?
+
+The one-minute demo follows a shopper buying two scarves and checking the cost of express delivery. It also shows how a mobile shopper can rotate a travel mug while keeping the purchase controls within reach on the product page.
+
+Prototype
+https://1227akash.github.io/Amazon-Redesign-Concept/
+
+Walkthrough and design rationale
+https://1227akash.github.io/Amazon-Redesign-Concept/pitch/
+
+The prototype uses sample data. I’d like to test it against a comparable existing flow before drawing conclusions about speed or conversion.
+
+Would your team be open to a 15-minute design review to discuss a paid pilot or licensing the design? If another team handles external design proposals, I’d appreciate an introduction.
+
+Thank you,
+Akash
